@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore The Globe</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <link rel="stylesheet" href="css/style.css">
+
+</head>
+<body>
+    
+<header class="header">
+    <a href="index.html" class="logo"> <i class="fas fa-hiking"></i> Voyage Vista </a>
+
+    <nav class="navbar">
+        <div id="nav-close" class="fas fa-times"></div>
+        <a href="index.html#home">home</a>
+        <a href="index.html#about">about</a>
+        <a href="index.html#shop">shop</a>
+        <a href="index.html#packages">packages</a>
+        <a href="index.html#reviews">reviews</a>
+        <a href="index.html#blogs">blogs</a>
+        <a href="explore.html">explore more</a>
+    </nav>
+
+    <div class="icons">
+        <div id="menu-btn" class="fas fa-bars"></div>
+        <a href="#" class="fas fa-shopping-cart"></a>
+        <div id="search-btn" class="fas fa-search"></div>
+    </div>
+
+</header>
+
+<section class="explore-page">
+    <h1 class="heading">Explore The World</h1>
+    <div class="explore-container">
+        
+        <div class="search-box-container">
+            <input type="text" id="location-search" placeholder="Search your destination...">
+            <button id="search-location-btn" class="btn">Search</button>
+        </div>
+        
+        <div class="explore-content-container" id="dynamic-results-area">
+            <div id="explore-background" class="explore-background">
+                <div class="explore-overlay">
+                    <div class="explore-info">
+                        <div class="explore-text" id="explore-text">
+                            <h2>Search a location to get started!</h2>
+                        </div>
+                        <div id="weather-info-container"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="packing-list" class="packing-list">
+                <h3>What to Pack:</h3>
+                <ul id="packing-items">
+                    <li>Search for a place to see what you need to bring.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="footer">
+    <div class="box-container">
+        <div class="box">
+            <h3>quick links</h3>
+            <a href="index.html#home">home</a>
+            <a href="index.html#about">about</a>
+            <a href="index.html#shop">shop</a>
+            <a href="index.html#packages">packages</a>
+            <a href="index.html#reviews">reviews</a>
+            <a href="index.html#blogs">blogs</a>
+            <a href="explore.html">explore more</a>
+        </div>
+        <div class="box">
+            <h3>extra links</h3>
+            <a href="#">my account</a>
+            <a href="#">my order</a>
+            <a href="#">my wishlist</a>
+            <a href="#">ask questions</a>
+            <a href="#">terms of use</a>
+            <a href="#">privacy policy</a>
+        </div>
+        <div class="box">
+            <h3>contact info</h3>
+            <a href="#"> <i class="fas fa-phone"></i> +21 23456789 </a>
+            <a href="#"> <i class="fas fa-phone"></i> +82-101-202-404-1 </a>
+            <a href="#"> <i class="fas fa-envelope"></i> fabieo733@gmail.com </a>
+            <a href="#"> <i class="fas fa-map"></i> ANTHONY- 501505</a>
+        </div>
+        <div class="box">
+            <h3>follow us</h3>
+            <a href="#"> <i class="fab fa-facebook-f"></i> facebook </a>
+            <a href="#"> <i class="fab fa-twitter"></i> twitter </a>
+            <a href="#"> <i class="fab fa-instagram"></i> instagram </a>
+            <a href="#"> <i class="fab fa-linkedin"></i> linkedin </a>
+            <a href="#"> <i class="fab fa-github"></i> github </a>
+        </div>
+    </div>
+    <div class="credit">crafted with ❤️ by <span>CYNTHIA JOSEPHINE ANTHONY</span></div>
+</section>
+
+<script src="js/script.js"></script>
+<script src="js/config.js"></script>
+<script>
+    const searchInput = document.getElementById('location-search');
+    const searchButton = document.getElementById('search-location-btn');
+    const exploreBackground = document.getElementById('explore-background');
+    const exploreText = document.getElementById('explore-text');
+    const weatherInfoContainer = document.getElementById('weather-info-container');
+    const packingList = document.getElementById('packing-items');
+
+    if (searchButton) {
+        searchButton.addEventListener('click', () => {
+            const location = searchInput.value;
+            if (location) {
+                fetchLocationData(location);
+            } else {
+                alert('Please enter a location!');
+            }
+        });
+        
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchButton.click();
+            }
+        });
+    }
+
+    function fetchLocationData(location) {
+        const capitalizedLocation = location.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+        exploreText.innerHTML = `<h2>Searching for ${capitalizedLocation}...</h2>`;
+        weatherInfoContainer.innerHTML = '';
+        packingList.innerHTML = '<li>Fetching details...</li>';
+        exploreBackground.style.backgroundImage = 'none';
+
+        Promise.all([
+            fetchImage(location),
+            fetchWeather(location)
+        ]).then(([imageUrl, weatherData]) => {
+            updateUI(capitalizedLocation, imageUrl, weatherData);
+        }).catch(error => {
+            console.error('Error fetching data:', error);
+            exploreText.innerHTML = `<h2>Sorry, couldn't find data for ${capitalizedLocation}.</h2>`;
+            weatherInfoContainer.innerHTML = '';
+            packingList.innerHTML = '<li>An error occurred. Please try a different location.</li>';
+        });
+    }
+
+    async function fetchImage(query) {
+        try {
+            const response = await fetch(`https://api.unsplash.com/photos/random?query=${encodeURIComponent(query)} famous landmark tourist destination&client_id=${UNSPLASH_ACCESS_KEY}`);
+            if (!response.ok) {
+                throw new Error('Image not found');
+            }
+            const data = await response.json();
+            return data.urls.full;
+        } catch (error) {
+            console.error('Unsplash API Error:', error);
+            return 'https://via.placeholder.com/1920x1080/10221b/ffffff?text=Image+Not+Found';
+        }
+    }
+
+    async function fetchWeather(location) {
+        try {
+            const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)}&appid=${OPENWEATHERMAP_API_KEY}&units=metric`);
+            if (!response.ok) {
+                throw new Error('Weather data not found');
+            }
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('OpenWeatherMap API Error:', error);
+            return null;
+        }
+    }
+
+    function updateUI(locationName, imageUrl, weatherData) {
+        exploreBackground.style.backgroundImage = `url('${imageUrl}')`;
+        exploreText.innerHTML = `<h2>${locationName.split(',')[0]}</h2>`;
+
+        if (weatherData && weatherData.main && weatherData.weather) {
+            const temp = Math.round(weatherData.main.temp);
+            const description = weatherData.weather[0].description;
+            const iconCode = weatherData.weather[0].icon;
+            const iconUrl = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+            
+            weatherInfoContainer.innerHTML = `
+                <div class="weather-display">
+                    <img src="${iconUrl}" alt="${description}" class="weather-icon">
+                    <span class="temp-text">${temp}°C</span>
+                    <span class="description-text">${description}</span>
+                </div>
+            `;
+            
+            const recommendedItems = getPackingItems(temp, description);
+            packingList.innerHTML = recommendedItems.map(item => `<li>${item}</li>`).join('');
+        } else {
+            weatherInfoContainer.innerHTML = `
+                <div class="weather-display">
+                    <span class="description-text">Weather data unavailable</span>
+                </div>
+            `;
+            packingList.innerHTML = '<li>Packing advice is unavailable without weather data.</li>';
+        }
+    }
+
+    function getPackingItems(temp, description) {
+        let items = ['Passport', 'Travel documents', 'Chargers', 'Adapter', 'First-aid kit'];
+
+        if (temp > 25) {
+            items.push('Lightweight clothing', 'Sunscreen', 'Sunglasses', 'Hat', 'Swimsuit');
+        } else if (temp > 10) {
+            items.push('Layers of clothing', 'Light jacket', 'Comfortable walking shoes');
+        } else {
+            items.push('Warm jacket', 'Sweaters', 'Gloves', 'Hat', 'Waterproof shoes');
+        }
+
+        if (description.includes('rain') || description.includes('drizzle') || description.includes('shower')) {
+            items.push('Rain jacket or umbrella');
+        }
+        if (description.includes('snow') || description.includes('ice')) {
+            items.push('Snow boots', 'Thermal layers');
+        }
+        if (description.includes('wind')) {
+            items.push('Windbreaker');
+        }
+
+        return items;
+    }
+</script>
+
+</body>
+</html>
